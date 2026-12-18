@@ -1,22 +1,26 @@
-# BRZones Shipping API examples
+# BRZones API examples
 
-Small, copy-and-paste examples for the [BRZones](https://www.brzones.com/) Shipping API: send a parcel and an address, get back every delivery service that can carry it, with its total, the fee lines and the delivery time, cheapest first. Then raise or lower the rates your buyers see, by a percent or a fixed amount.
+Small, copy-and-paste examples for two [BRZones](https://www.brzones.com/) APIs:
 
-BRZones only calculates rates. You ship your orders yourself, with your own accounts.
+- **Shipping API**: send a parcel and an address, get back every delivery service that can carry it, with its total, the fee lines and the delivery time, cheapest first. Then raise or lower the rates your buyers see, by a percent or a fixed amount.
+- **Postal API**: the customer types a postcode, and your address form fills in the state and the suburb or city. Where one postcode covers several suburbs, the customer picks theirs from a list.
 
-Full reference: <https://www.brzones.com/docs/shipping>
+BRZones only calculates rates and looks up addresses. You ship your orders yourself, with your own accounts.
+
+Full reference: [Shipping API](https://www.brzones.com/docs/shipping) · [Postal API](https://www.brzones.com/docs)
 
 | Folder | What is in it | Needs |
 |---|---|---|
-| [`curl/`](curl/) | List warehouses and services, quote a parcel, quote saved SKUs, save a product | curl |
-| [`node/`](node/) | Quote a parcel and print the services | Node.js 18 or later (built-in `fetch`) |
+| [`curl/`](curl/) | List warehouses and services, quote a parcel, quote saved SKUs, save a product, look up a postcode | curl |
+| [`node/`](node/) | Quote a parcel and print the services; look up a postcode | Node.js 18 or later (built-in `fetch`) |
 | [`python/`](python/) | The same in Python | Python 3.8 or later, standard library only |
 | [`php/`](php/) | The same in PHP | PHP 7.4 or later with the curl extension |
+| [`autofill/`](autofill/) | An address form that fills the state and city from the postcode | Node.js 18 or later, no packages |
 
 ## 1. Get an API key
 
-1. Sign up at <https://www.brzones.com/> (every account starts on the free shipping plan).
-2. In the dashboard open **API keys**, create a key and tick **Shipping API**.
+1. Sign up at <https://www.brzones.com/> (every account starts on the free plan).
+2. In the dashboard open **API keys** and create a key. Tick **Shipping API** for rates and **Postal API** for postcodes; one key can have both.
 3. Keep the key on your server. Never put it in browser code or in a mobile app.
 
 ```sh
@@ -80,6 +84,41 @@ Sizes are in cm, weights in kg. Instead of `parcel` you can send `items`: your s
 
 With this rule a fee of US$7.25 stays US$7.25 (it is under US$10), and US$24.29 becomes US$29.15. A negative `markupPercent` (down to -90) or `markupFixed` gives your buyers a discount instead. You can also give single currencies, or particular postcodes and places, their own rule: see [Your markup](https://www.brzones.com/docs/shipping#pricing) and [Custom remote areas](https://www.brzones.com/docs/shipping#remote-areas).
 
+## 5. Fill the state and city from a postcode
+
+```sh
+curl -s "https://api.brzones.com/api/v1/postalcodes/lookup?code=2000&country=AU" \
+  -H "X-Api-Key: $BRZ_API_KEY"
+```
+
+`data` has one entry for each suburb or city that uses the postcode, each with `city`, `state` and `stateCode`. Or run one of the examples:
+
+```sh
+node node/postcode.mjs 2000 AU
+python python/postcode.py 3000 AU
+php php/postcode.php "SW1A 1AA" GB
+```
+
+```
+2000  New South Wales (NSW), Australia
+9 places share this postcode; let the customer pick one:
+  Barangaroo
+  Darling Harbour
+  Dawes Point
+  Haymarket
+  ...
+```
+
+To see it in a form, run the autofill demo and open <http://localhost:8080>:
+
+```sh
+node autofill/server.mjs
+```
+
+Type `2000` and the state becomes NSW, with a list of the 9 suburbs; type `3000` and you get VIC and Melbourne. The page calls the small server, and only the server holds your key. If a postcode is not found, the form asks the customer to type the suburb and state, so an address can always be entered.
+
+[`/postalcodes/autocomplete`](https://www.brzones.com/docs) suggests postcodes while the customer is still typing (`prefix=200`), and [`curl/postcode.sh`](curl/postcode.sh) shows both calls.
+
 ## Warehouses
 
 The `warehouse` is where the parcel ships from. `GET /api/v1/shipping/warehouses` lists them, and `GET /api/v1/shipping/services?warehouse=AUSY` lists the delivery services of one.
@@ -91,7 +130,8 @@ The `warehouse` is where the parcel ships from. `GET /api/v1/shipping/warehouses
 | Status | Meaning |
 |---|---|
 | 400 | Something in the request is missing or wrong; `message` says what. |
-| 401 / 403 | No key, an invalid key, or a key without Shipping API access. |
+| 401 / 403 | No key, an invalid key, or a key without access to this API (Shipping or Postal). |
+| 404 | Postal API: no place uses this postcode in this country. |
 | 422 | The address or parcel cannot be priced as sent; `message` says why. |
 | 429 | This month's estimates are used up; `message` says when the count starts again. |
 | 503 | Shipping estimates are not available right now; try again later. |
@@ -100,6 +140,7 @@ The `warehouse` is where the parcel ships from. `GET /api/v1/shipping/warehouses
 
 - Shopify: [BRZones Shipping Rates](https://apps.shopify.com/brzones-shipping-rates-1) on the Shopify App Store shows these rates at checkout.
 - WooCommerce: [BRZones Shipping Rates](https://wordpress.org/plugins/brzones-shipping-rates/) on WordPress.org.
+- WooCommerce address form: [BRZones Address Autocomplete](https://wordpress.org/plugins/brzones-address-autocomplete/) on WordPress.org fills the address from the postcode at checkout.
 
 ## License
 

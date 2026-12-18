@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postcode autofill demo</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 32px 16px; background: #f6f7f9; color: #1f2937; }
+  form { max-width: 440px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.lead { margin: 0 0 20px; color: #6b7280; font-size: 14px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 4px; }
+  input, select { width: 100%; box-sizing: border-box; padding: 9px 10px; font: inherit; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; }
+  input:focus, select:focus { outline: 2px solid #2563eb; outline-offset: 0; border-color: #2563eb; }
+  .row { display: flex; gap: 12px; }
+  .row > div { flex: 1; }
+  .hint { font-size: 13px; color: #6b7280; min-height: 20px; margin-top: 4px; }
+  .hint.warn { color: #b45309; }
+  .filled { background: #f0fdf4; }
+</style>
+</head>
+<body>
+<form id="address" autocomplete="on" novalidate>
+  <h1>Delivery address</h1>
+  <p class="lead">Type a postcode: the state and city fill in by themselves.</p>
+
+  <label for="country">Country</label>
+  <select id="country" name="country" autocomplete="country">
+    <option value="AU">Australia</option>
+    <option value="NZ">New Zealand</option>
+    <option value="US">United States</option>
+    <option value="CA">Canada</option>
+    <option value="GB">United Kingdom</option>
+  </select>
+
+  <label for="address1">Street address</label>
+  <input id="address1" name="address1" autocomplete="address-line1">
+
+  <div class="row">
+    <div>
+      <label for="postcode">Postcode</label>
+      <input id="postcode" name="postcode" autocomplete="postal-code" inputmode="text" maxlength="10">
+    </div>
+    <div>
+      <label for="state">State</label>
+      <input id="state" name="state" autocomplete="address-level1">
+    </div>
+  </div>
+
+  <label for="city">Suburb / City</label>
+  <input id="city" name="city" autocomplete="address-level2">
+  <select id="city-pick" hidden aria-label="Suburb / City"></select>
+  <div id="hint" class="hint" aria-live="polite"></div>
+</form>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const country = $('country'), postcode = $('postcode'), state = $('state');
+  const city = $('city'), cityPick = $('city-pick'), hint = $('hint');
+  let timer = 0, lastAsked = '';
+  let filledState = null, filledCity = null; // what the form filled in, so it can take it back
+
+  function say(text, warn) { hint.textContent = text; hint.className = 'hint' + (warn ? ' warn' : ''); }
+  function mark(el) { el.classList.add('filled'); setTimeout(() => el.classList.remove('filled'), 1200); }
+  function showCityInput() { cityPick.hidden = true; city.hidden = false; }
+  function clearFilled() {
+    // Remove values from an earlier postcode, but keep anything the customer typed.
+    if (filledState !== null && state.value === filledState) state.value = '';
+    if (filledCity !== null && city.value === filledCity) city.value = '';
+    filledState = filledCity = null;
+  }
+
+  async function fill() {
+    const code = postcode.value.trim();
+    const key = country.value + ':' + code.toUpperCase();
+    if (code.length < 3 || key === lastAsked) return;
+    lastAsked = key;
+    say('Looking up ' + code + '...');
+
+    let places = [];
+    try {
+      const res = await fetch('/postcode?' + new URLSearchParams({ code, country: country.value }));
+      places = (await res.json()).places || [];
+    } catch (e) { /* fall through: the customer types it */ }
+    if (key !== lastAsked) return; // a newer postcode was typed meanwhile
+
+    if (places.length === 0) {
+      clearFilled();
+      showCityInput();
+      say('We could not find that postcode. Please type the suburb and state.', true);
+      return;
+    }
+
+    state.value = filledState = places[0].stateCode || places[0].state; mark(state);
+    if (places.length === 1) {
+      showCityInput();
+      city.value = filledCity = places[0].city; mark(city);
+      say('');
+    } else {
+      cityPick.innerHTML = '';
+      for (const p of places) cityPick.add(new Option(p.city, p.city));
+      city.value = filledCity = places[0].city;
+      city.hidden = true; cityPick.hidden = false; mark(cityPick);
+      say(places.length + ' suburbs use this postcode. Pick yours.');
+    }
+  }
+
+  cityPick.addEventListener('change', () => { city.value = filledCity = cityPick.value; });
+  postcode.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(fill, 350); });
+  country.addEventListener('change', () => { lastAsked = ''; fill(); });
+</script>
+</body>
+</html>
