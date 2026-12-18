@@ -8,7 +8,7 @@ Full reference: <https://www.brzones.com/docs/shipping>
 
 | Folder | What is in it | Needs |
 |---|---|---|
-| [`curl/`](curl/) | Quote a parcel, quote saved SKUs, save a product | curl |
+| [`curl/`](curl/) | List warehouses and services, quote a parcel, quote saved SKUs, save a product | curl |
 | [`node/`](node/) | Quote a parcel and print the services | Node.js 18 or later (built-in `fetch`) |
 | [`python/`](python/) | The same in Python | Python 3.8 or later, standard library only |
 | [`php/`](php/) | The same in PHP | PHP 7.4 or later with the curl extension |
