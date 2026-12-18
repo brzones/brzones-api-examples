@@ -7,7 +7,10 @@ Small, copy-and-paste examples for two [BRZones](https://www.brzones.com/) APIs:
 
 BRZones only calculates rates and looks up addresses. You ship your orders yourself, with your own accounts.
 
-Full reference: [Shipping API](https://www.brzones.com/docs/shipping) · [Postal API](https://www.brzones.com/docs)
+## Documentation
+
+- **Shipping API**: <https://www.brzones.com/docs/shipping>. [Quote a parcel](https://www.brzones.com/docs/shipping#quote) · [Saved products](https://www.brzones.com/docs/shipping#products) · [Your markup](https://www.brzones.com/docs/shipping#pricing) · [Custom remote areas](https://www.brzones.com/docs/shipping#remote-areas) · [Errors](https://www.brzones.com/docs/shipping#errors)
+- **Postal API**: <https://www.brzones.com/docs>. [Look up a postcode](https://www.brzones.com/docs#lookup) · [Autocomplete](https://www.brzones.com/docs#autocomplete) · [Authentication](https://www.brzones.com/docs#authentication) · [Rate limits](https://www.brzones.com/docs#rate-limiting) · [Error codes](https://www.brzones.com/docs#error-codes)
 
 | Folder | What is in it | Needs |
 |---|---|---|
@@ -63,7 +66,7 @@ Australia Post Express                 AUD   13.02   2-5 business days
 ...
 ```
 
-Sizes are in cm, weights in kg. Instead of `parcel` you can send `items`: your saved SKUs with a quantity, or sizes, and BRZones packs them into one parcel (see [`curl/quote-items.sh`](curl/quote-items.sh)).
+Sizes are in cm, weights in kg. Instead of `parcel` you can send `items`: your saved SKUs with a quantity, or sizes, and BRZones packs them into one parcel (see [`curl/quote-items.sh`](curl/quote-items.sh)). Every field of the request: [Quote a parcel](https://www.brzones.com/docs/shipping#quote).
 
 ## 3. Read the answer
 
@@ -73,6 +76,8 @@ Sizes are in cm, weights in kg. Instead of `parcel` you can send `items`: your s
 - `chargedWeight` is the weight the service charges; `volumetric` is `true` when that is the volumetric weight.
 - Rates already include the carriers' own remote-area, overweight and oversize charges.
 - Estimates only: the final fee is set when the order ships.
+
+Every field of the answer: [Response](https://www.brzones.com/docs/shipping#response).
 
 ## 4. Raise or lower your rates
 
@@ -91,7 +96,7 @@ curl -s "https://api.brzones.com/api/v1/postalcodes/lookup?code=2000&country=AU"
   -H "X-Api-Key: $BRZ_API_KEY"
 ```
 
-`data` has one entry for each suburb or city that uses the postcode, each with `city`, `state` and `stateCode`. Or run one of the examples:
+`data` has one entry for each suburb or city that uses the postcode, each with `city`, `state` and `stateCode` (all fields: [Look up a postcode](https://www.brzones.com/docs#lookup)). Or run one of the examples:
 
 ```sh
 node node/postcode.mjs 2000 AU
@@ -117,11 +122,11 @@ node autofill/server.mjs
 
 Type `2000` and the state becomes NSW, with a list of the 9 suburbs; type `3000` and you get VIC and Melbourne. The page calls the small server, and only the server holds your key. If a postcode is not found, the form asks the customer to type the suburb and state, so an address can always be entered.
 
-[`/postalcodes/autocomplete`](https://www.brzones.com/docs) suggests postcodes while the customer is still typing (`prefix=200`), and [`curl/postcode.sh`](curl/postcode.sh) shows both calls.
+[`/postalcodes/autocomplete`](https://www.brzones.com/docs#autocomplete) suggests postcodes while the customer is still typing (`prefix=200`), and [`curl/postcode.sh`](curl/postcode.sh) shows both calls.
 
 ## Warehouses
 
-The `warehouse` is where the parcel ships from. `GET /api/v1/shipping/warehouses` lists them, and `GET /api/v1/shipping/services?warehouse=AUSY` lists the delivery services of one.
+The `warehouse` is where the parcel ships from. `GET /api/v1/shipping/warehouses` lists them, and `GET /api/v1/shipping/services?warehouse=AUSY` lists the delivery services of one. See [Shipping API docs](https://www.brzones.com/docs/shipping#endpoints).
 
 `AU` Melbourne, `AUSY` Sydney, `CA` Toronto, `CAWE` Vancouver, `DE` Germany, `FRVI` Paris, `JP` Japan, `UK` United Kingdom, `USEA` New Jersey, `USSC` Atlanta, `USWE` California.
 
@@ -132,6 +137,8 @@ The `warehouse` is where the parcel ships from. `GET /api/v1/shipping/warehouses
 | 400 | Something in the request is missing or wrong; `message` says what. |
 | 401 / 403 | No key, an invalid key, or a key without access to this API (Shipping or Postal). |
 | 404 | Postal API: no place uses this postcode in this country. |
+
+Full lists: [Shipping API errors](https://www.brzones.com/docs/shipping#errors) · [Postal API error codes](https://www.brzones.com/docs#error-codes) · [Postal API rate limits](https://www.brzones.com/docs#rate-limiting)
 | 422 | The address or parcel cannot be priced as sent; `message` says why. |
 | 429 | This month's estimates are used up; `message` says when the count starts again. |
 | 503 | Shipping estimates are not available right now; try again later. |
